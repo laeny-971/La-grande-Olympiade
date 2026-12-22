@@ -1,0 +1,110 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La Grande Olympiade</title>
+<meta name="claude:search" content="Site de mini-jeux de soirée en français : quiz en direct, undercover, bug humain, blind test, calcul mental et défis physiques, avec chronomètre, photos des joueurs et tableau des scores rouge et noir.">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@500;900&display=swap" rel="stylesheet">
+<style>
+:root{--a:#e11d2e;--b:#0c0506;--c:#1d0d10;color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}body{margin:0;background:var(--b);color:#fff;font:500 17px Nunito,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}h1,h2,.nom{font-family:Pacifico,cursive;font-weight:400}h1{font-size:2.2rem;text-align:center}
+button,input,select,textarea{font:inherit;border-radius:14px;padding:11px;border:2px solid var(--a);background:var(--c);color:#fff}
+button{cursor:pointer;font-weight:900}.p{background:var(--a)}textarea,input.w,select{width:100%;margin:5px 0}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.t{font-size:1rem;min-height:110px}.t b{display:block;font-size:2.6rem}
+.card{background:var(--c);border-radius:20px;padding:18px;margin:12px 0;text-align:center;white-space:pre-line}.big{font-size:2rem;font-weight:900}
+.zoom{animation:z .6s cubic-bezier(.2,1.5,.4,1)}@keyframes z{from{transform:scale(.2) rotate(-12deg);opacity:0}}
+#bar{height:16px;background:var(--c);border-radius:9px;overflow:hidden}#bar i{display:block;height:100%;background:var(--a)}
+.hurry{color:#ff6b6b;animation:s .5s infinite alternate}@keyframes s{to{transform:scale(1.08)}}
+.row{display:flex;align-items:center;gap:10px;background:var(--c);border-radius:16px;padding:8px;margin:7px 0}.row .nom{flex:1}
+.av{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--a);display:grid;place-items:center;font-size:1.7rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><main id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const LINK=location.href.split("#")[0]+"#join",$=s=>document.querySelector(s),app=$("#app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const rnd=a=>a[Math.random()*a.length|0],mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+let P=[],mine="",theme="Amis";try{const s=JSON.parse(localStorage.oly||"{}");P=s.P||[];mine=s.mine||"";theme=s.theme||theme}catch(e){}
+const save=()=>{try{localStorage.oly=JSON.stringify({P,mine,theme})}catch(e){}};
+const TH={"Noël":["#d91f2d","#06150d","#10291a","🎄"],Amis:["#e11d2e","#0c0506","#1d0d10","🔥"],Famille:["#ff7a1a","#120a05","#26160c","🏡"],"Collègues":["#2f7df6","#050a14","#0e1a30","💼"]};
+function paint(){const t=TH[theme];["a","b","c"].forEach((k,i)=>document.documentElement.style.setProperty("--"+k,t[i]))}
+let T,AC;
+function beep(f=880,d=.12,v=.1){try{AC=AC||new AudioContext;const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+let mus;function music(){if(mus){clearInterval(mus);mus=0;return}let i=0;mus=setInterval(()=>beep([262,330,392,523,392,330,294,392][i++%8],.18,.04),280)}
+function chrono(s,end){clearInterval(T);const t0=Date.now();let last;const f=()=>{const r=Math.max(0,s-(Date.now()-t0)/1000),n=Math.ceil(r),el=$("#time");if(!el)return clearInterval(T);el.textContent=n<=10&&n?"⚠️ Dépêche-toi ! "+n+" s":n+" s";el.className="big"+(n<=10?" hurry":"");$("#bar i").style.width=r/s*100+"%";if(n<=5&&n!==last&&n)beep();last=n;if(!r){clearInterval(T);beep(220,.6);end&&end()}};T=setInterval(f,200);f()}
+const CH='<div id="time" class="big"></div><div id="bar"><i></i></div>';
+function view(h){clearInterval(T);app.innerHTML=h;scrollTo(0,0)}
+function page(title,rules,h){view(`<button onclick="home()">⬅ Accueil</button> <button onclick="scores()">🏆 Scores</button><h2 class="zoom">${title}</h2><details class="card"><summary>📜 Règles</summary>${rules}</details><div id="z">${h}</div>`)}
+const G=[["🧠","Quiz en direct","quiz"],["🕵️","Undercover","under"],["🐛","Le bug humain","bug"],["🥤","Tête, épaules, verre","cup"],["🌡️","Chaud ou froid","hot"],["🎵","Blind test","blind"],["🧪","Science Arena","calc"],["🎭","Mime en chaîne","mime"],["⏳","Time's Up","tu"],["🔢","Le juste chiffre","juste"],["👄","Lecture sur les lèvres","lips"],["🥢","Défi baguettes","bag"],["🗝️","Mission mystère","miss"],["⚖️","Tribunal des absurdités","trib"],["⏱️","Défi 30 secondes","d30"],["🔥","Finale 5 secondes","fin"],["🤥","Le mensonge imposé","lie"],["🗡️","Le mot assassin","kill"]];
+function home(){paint();view(`<h1 class="zoom">${TH[theme][3]} La Grande Olympiade</h1><select onchange="theme=this.value;save();home()">${Object.keys(TH).map(k=>`<option ${k==theme?"selected":""} value="${k}">Olympiade ${k}</option>`).join("")}</select>
+<div class="g"><button class="p" onclick="players()">📸 Joueurs (${P.length})</button><button class="p" onclick="scores()">🏆 Scores</button><button onclick="music()">🎶 Musique</button><button onclick="join()">📲 Rejoindre un quiz</button></div><h2>Choisis ton jeu</h2><div class="g">${G.map(g=>`<button class="t" onclick="go('${g[2]}')"><b>${g[0]}</b>${g[1]}</button>`).join("")}</div>`)}
+function go(k){const g=G.find(x=>x[2]==k);view(`<div class="card zoom" style="margin-top:30vh"><div style="font-size:7rem">${g[0]}</div><h2>${g[1]}</h2></div>`);beep(520);setTimeout(()=>(F[k]||(()=>cards(k)))(),800)}
+const av=p=>p.img?`<img class="av" src="${p.img}" alt="">`:`<span class="av">${p.e}</span>`;
+function players(){page("Les joueurs","Ajoute un prénom, puis une photo ou un personnage.",`<input class="w" id="n" placeholder="Prénom et nom"><select id="e">${"🦁 🐯 🦊 🐸 🦄 🎅 🧝 🦸 🧜 👑".split(" ").map(x=>`<option>${x}</option>`).join("")}</select><label>🤳 Selfie<input class="w" id="f" type="file" accept="image/*" capture="user"></label><button class="p" onclick="add()">Ajouter</button>${P.map((p,i)=>`<div class="row">${av(p)}<span class="nom">${esc(p.n)}</span><button onclick="P.splice(${i},1);save();players()">✖</button></div>`).join("")}`)}
+async function add(){const n=$("#n").value.trim(),f=$("#f").files[0],e=$("#e").value;if(!n)return;let img="";if(f)try{const b=await createImageBitmap(f),c=document.createElement("canvas"),m=Math.min(b.width,b.height);c.width=c.height=96;c.getContext("2d").drawImage(b,(b.width-m)/2,(b.height-m)/2,m,m,0,0,96,96);img=c.toDataURL("image/jpeg",.7)}catch(x){}P.push({n,e,img,s:0});save();players()}
+function scores(){const s=[...P].sort((a,b)=>b.s-a.s);page("Le panthéon","+ et − pour donner les points. Finale : points doublés.",s.map((p,i)=>{const j=P.indexOf(p);return `<div class="row zoom" style="${i?"":"background:var(--a)"}">${av(p)}<span class="nom">${esc(p.n)}<br><small>${i==0?"👑 Boss du péyi":i==s.length-1?"🐢 En échauffement":i<3?"🌶️ Ça chauffe":"🥥 Tient bon"}</small></span><b class="big">${p.s}</b><button onclick="pt(${j},1)">+</button><button onclick="pt(${j},-1)">−</button></div>`}).join("")||"<p>Ajoute d'abord des joueurs.</p>")}
+function pt(i,n){P[i].s+=n;save();scores()}
+const L=s=>s.split("|");
+const C={mime:[60,"Mime à la chaîne : chacun mime au suivant, le dernier devine.","Un pêcheur qui attrape un requin|Décorer un sapin trop grand|Danser le zouk avec un balai|Un chat qui prend sa douche|Monter un meuble sans notice"],
+tu:[30,"Fais deviner un maximum de noms. Manche 1 : libre. Manche 2 : un mot. Manche 3 : mime.","Beyoncé|Aimé Césaire|Le père Noël|Teddy Riner|Shrek|Mbappé|Kassav'|Napoléon|Pikachu|Rihanna|Un accra|Zorro"],
+juste:[30,"Chacun propose un nombre, le plus proche gagne.","Os d'un adulte ? (206)|Cases d'un échiquier ? (64)|Année du premier pas sur la Lune ? (1969)|Touches d'un piano ? (88)|Communes de Martinique ? (34)"],
+lips:[45,"Un joueur porte un casque avec musique et lit sur les lèvres.","La dinde est encore au four|Mon voisin joue du tambour|J'ai caché les chocolats|On danse jusqu'à demain"],
+bag:[60,"Transférer un maximum de bonbons d'un bol à l'autre avec des baguettes.","Main faible uniquement|Debout sur un pied|Sans parler|En duel face à face"],
+miss:[120,"L'équipe rapporte les objets avant la fin.","Une chaussette rouge, une cuillère et une photo|Trois objets qui font du bruit|Un objet plus vieux que toi|Quelque chose de rond, doux et jaune"],
+trib:[60,"Un accusé, un avocat, le reste vote.","Il a mangé la dernière part sans prévenir|Elle répond « j'arrive » depuis son lit|Il chante faux mais très fort"],
+d30:[30,"Réussir le défi en 30 secondes.","Cite 10 fruits|Fais rire ton voisin|Empile 8 gobelets|Cite 8 chanteurs de zouk ou kompa"],
+fin:[5,"3 réponses en 5 secondes. Points doublés !","3 plats antillais|3 dessins animés|3 mangas|3 îles des Caraïbes|3 sports avec balle"],
+lie:[60,"Réponds en glissant un mensonge absurde. L'autre doit le repérer.","Raconte ta journée|Qu'as-tu mangé à midi ?|Comment as-tu dormi ?|Ton dernier achat ?"],
+kill:[180,"Chacun fait dire son mot secret à l'autre. Le premier gagne.","ananas|parapluie|girafe|volcan|chaussette|dentiste|trompette|frigo"]};
+function cards(k){const c=C[k],g=G.find(x=>x[2]==k);page(g[0]+" "+g[1],c[1],`<button class="p" onclick="draw('${k}')">🎲 Tirer une carte</button><div id="o"></div>`)}
+function draw(k){const c=C[k];$("#o").innerHTML=`<div class="card big zoom">${esc(rnd(L(c[2])))}</div>${CH}<button onclick="chrono(${c[0]})">▶ Chrono ${c[0]} s</button>`}
+const F={};
+function secret(list,after){let i=0;(function next(){if(i>=list.length){$("#z").innerHTML=after;return}const x=list[i];$("#z").innerHTML=`<div class="card"><p>Passe le téléphone à</p><h2>${esc(x[0])}</h2><button class="p" id="v">👀 Voir en secret</button></div>`;$("#v").onclick=()=>{$("#z").innerHTML=`<div class="card big zoom">${esc(x[1])}</div><button class="p" id="h">Cacher</button>`;$("#h").onclick=()=>{i++;next()}}})()}
+const names=m=>P.length>=m?P.map(p=>p.n):Array.from({length:m},(_,i)=>"Joueur "+(i+1));
+F.under=()=>{page("🕵️ Undercover","🤫 Chacun reçoit un mot. L'intrus en a un proche.\n🗣️ Un indice chacun, puis on vote. L'intrus gagne s'il reste dans les 2 derniers.",'<div></div>');const w=mix(rnd("Sorbet|Glace;Kompa|Zouk;Plage|Piscine;Accra|Beignet;Lion|Tigre;Noël|Anniversaire;Foot|Rugby;Manga|Dessin animé;Rhum|Punch;Volcan|Montagne".split(";")).split("|")),n=names(3),u=rnd(n);secret(n.map(x=>[x,w[x==u?1:0]]),`<div class="card">Donnez vos indices puis votez !${CH}<button onclick="chrono(120)">▶ Débat</button><button onclick="this.textContent='L’intrus : '+this.dataset.u" data-u="${esc(u)}">Révéler l'intrus</button></div>`)};
+F.bug=()=>{page("🐛 Le bug humain","4 à 10 joueurs. Adopte ton bug pendant une conversation normale et démasque ceux des autres sans te trahir. 1 point par bug trouvé.",'');const A=L("Applaudis|Tousse|Fais un clin d'œil|Dis « waouh »|Touche ton nez|Lève-toi|Chantonne|Réponds comme un GPS|Parle tout bas|Complimente tes pieds"),B=L("dès qu'on dit un prénom|quand on parle de nourriture|après chaque question|quand quelqu'un rit|quand on dit « non »|quand on regarde son téléphone|quand on parle de travail|dès qu'il y a un silence|quand on dit un chiffre|quand on te regarde"),b=mix(A),n=names(4);secret(n.map((x,i)=>[x,b[i%10]+" "+rnd(B)+(Math.random()<.2?"\n⭐ Bonus : place le mot « papillon »":"")]),`<div class="card">La conversation commence !${CH}</div>`+`<button class="p" onclick="chrono(300)">▶ 5 minutes</button>`)};
+const say=t=>{try{const u=new SpeechSynthesisUtterance(t);u.lang="fr-FR";speechSynthesis.speak(u)}catch(e){}};
+F.cup=()=>page("🥤 Tête, épaules, verre","Un verre au sol entre 2 joueurs. Touchez la partie annoncée. Au mot « verre », le plus rapide l'attrape !",`<div class="card big" id="o">Prêts ?</div><button class="p" onclick="cup()">▶ Lancer l'arbitre</button>`);
+function cup(){let n=3+Math.random()*7|0;(function f(){const o=$("#o");if(!o)return;const w=n--?rnd(["Tête","Épaules","Genoux","Nez","Oreilles"]):"VERRE !";o.textContent=w;say(w);if(w!="VERRE !")setTimeout(f,1000+Math.random()*900)})()}
+F.hot=()=>{page("🌡️ Chaud ou froid","Un joueur ne regarde pas. Plus il s'approche de l'action, plus vous criez. S'il s'éloigne, baissez la voix !",'');secret([["celui qui fait deviner (pas le chercheur)",rnd(L("Mettre une chaussure sur la tête|Faire un bisou au frigo|S'asseoir par terre et ramer|Ouvrir une fenêtre et saluer|Serrer la main d'une chaise"))]],CH+'<button class="p" onclick="chrono(90)">▶ 90 secondes</button>')};
+F.blind=()=>{page("🎵 Blind test","1 point pour l'artiste, 1 pour le titre. Charge tes propres musiques (elles restent sur ton téléphone), ou tire un titre à lancer dans ton appli de musique.",`<div class="card">📂 Mes musiques<input class="w" type="file" accept="audio/*" multiple onchange="files=mix([...this.files])"><button class="p" onclick="extract()">▶ Extrait de 12 s</button><button onclick="alert_()">👀 Réponse</button><div id="o"></div></div><select id="th">${Object.keys(M).map(k=>`<option>${k}</option>`).join("")}</select><button onclick="title_()">🎲 Titre pour le DJ (cache l'écran)</button><div id="d" class="card big"></div>`)};
+let files=[],cur,au=new Audio,stop;
+function extract(){clearTimeout(stop);au.pause();cur=files.pop();if(!cur){$("#o").textContent="Choisis d'abord des fichiers audio.";return}au.src=URL.createObjectURL(cur);au.onloadedmetadata=()=>{au.currentTime=Math.random()*Math.max(0,au.duration-15);au.onloadedmetadata=null};au.play();stop=setTimeout(()=>au.pause(),12000);$("#o").textContent="🎧 Écoutez…"}
+function alert_(){if(cur)$("#o").textContent=cur.name.replace(/\.\w+$/,"")}
+const M={"Années 80-90":"a-ha, Take On Me|Michael Jackson, Billie Jean|Madonna, Vogue|Spice Girls, Wannabe","Années 2000-2010":"Beyoncé, Crazy in Love|Shakira, Hips Don't Lie|Stromae, Alors on danse|Rihanna, Umbrella","Kompa":"Carimi, Ayiti Bang Bang|Tabou Combo, New York City|un titre de Harmonik|un titre de Nu Look","Zouk":"Kassav', Zouk-la sé sèl médikaman nou ni|Zouk Machine, Maldòn|Francky Vincent, Fruit de la passion|Kassav', Syé bwa","Rap FR":"IAM, Je danse le mia|MC Solaar, Caroline|Orelsan, Basique|Jul, Tchikita","Rap US":"Eminem, Lose Yourself|50 Cent, In da Club|Coolio, Gangsta's Paradise|Dr. Dre, Still D.R.E.","Dessins animés":"générique des Totally Spies|générique d'Inspecteur Gadget|générique de Titeuf|générique des Mystérieuses Cités d'or","Mangas":"Naruto, Blue Bird|One Piece, We Are!|Dragon Ball Z, Cha-La Head-Cha-La|L'Attaque des Titans, Guren no Yumiya","Global":""};
+function title_(){const k=$("#th").value;$("#d").textContent=rnd(L(M[k]||Object.values(M).filter(x=>x).join("|")))}
+F.calc=()=>page("🧪 Science Arena : calcul éclair","60 secondes. 1 point par bonne réponse. Parfois il faut trouver le nombre caché !",`${CH}<div class="card big" id="o">Tables de 1 à 10</div><div class="card big" id="r">&nbsp;</div><div class="g" style="grid-template-columns:repeat(3,1fr)">${[1,2,3,4,5,6,7,8,9,"⌫",0,"▶"].map(k=>`<button class="big" onclick="key('${k}')">${k}</button>`).join("")}</div>`);
+let sol,val="",n=0,on;
+function ask(){const a=1+Math.random()*10|0,b=1+Math.random()*10|0,h=Math.random()<.3;sol=h?b:a*b;val="";$("#o").textContent=h?`${a} × ? = ${a*b}`:`${a} × ${b}`;$("#r").textContent="…"}
+function key(k){if(k=="▶"){if(!on){on=1;n=0;ask();chrono(60,()=>{on=0;$("#o").textContent="Score : "+n+" 🎉"})}return}if(!on)return;val=k=="⌫"?val.slice(0,-1):val+k;$("#r").textContent=val||"…";if(+val===sol){n++;beep(1200);ask()}else if(val.length>=String(sol).length){beep(150);val=""}}
+const Q=`Sport|Combien de joueurs par équipe au volley ?|6|5|7
+Sport|Teddy Riner pratique le judo.|Vrai|Faux
+Sport|Les JO d'été 2024 ont eu lieu à…|Paris|Tokyo|Los Angeles
+Sport|Un marathon mesure environ…|42 km|21 km|50 km
+Histoire|En quelle année débute la Révolution française ?|1789|1815|1715
+Histoire|La Première Guerre mondiale finit en 1918.|Vrai|Faux
+Histoire|Qui fut sacré empereur en 1804 ?|Napoléon|Louis XIV|Charlemagne
+Religion|Le Ramadan est un mois de jeûne dans l'islam.|Vrai|Faux
+Religion|Qui construit l'arche dans la Bible ?|Noé|Moïse|Abraham
+Religion|La fête des lumières juive s'appelle…|Hanouka|Pessah|Kippour
+Antilles|La Soufrière se trouve en…|Guadeloupe|Martinique|Dominique
+Antilles|Quelle ville fut détruite en 1902 par la montagne Pelée ?|Saint-Pierre|Le Lamentin|Basse-Terre
+Antilles|Guadeloupe et Martinique deviennent départements en…|1946|1958|1848
+Antilles|Aimé Césaire fut maire de Fort-de-France.|Vrai|Faux
+Esclavage|Année de l'abolition définitive en France ?|1848|1794|1901
+Esclavage|L'esclavage fut rétabli par Bonaparte en 1802.|Vrai|Faux
+Esclavage|Qui résista en Guadeloupe en 1802 ?|Louis Delgrès|Victor Hugo|Colbert
+Esclavage|La Martinique commémore l'abolition le…|22 mai|27 mai|14 juillet
+Esclavage|La loi Taubira (2001) reconnaît la traite comme…|Un crime contre l'humanité|Un délit|Un accident
+Insolite|Combien de cœurs a une pieuvre ?|3|1|2
+Insolite|Capitale de l'Australie ?|Canberra|Sydney|Melbourne
+Insolite|Plus grand désert du monde ?|Antarctique|Sahara|Gobi`.split("\n").map(L);
+let db,host,ans=[],R={},live,round=0,deck=[],cur_;
+const U="https://olympiade-99ca0-default-rtdb.europe-west1.firebasedatabase.app/";
+const poll=(p,f,e)=>{let last;const t=()=>fetch(U+p+".json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(x=>{if(x!==last){last=x;f(JSON.parse(x))}}).catch(e).finally(()=>setTimeout(t,1000));t()};
+db={doc:p=>({set:o=>fetch(U+p+".json",{method:"PUT",body:JSON.stringify(o)}).then(r=>{if(!r.ok)throw 0}),onSnapshot:(f,e)=>poll(p,v=>f({exists:!!v,data:()=>v}),e)}),collection:p=>({onSnapshot:(f,e)=>poll(p,v=>f({docs:Object.values(v||{}).map(x=>({data:()=>x}))}),e)})};
+const dbP=Promise.resolve(db);
+F.quiz=()=>{page("🧠 Quiz en direct","Plus tu réponds vite, plus tu marques. En direct, les joueurs scannent le QR code, entrent leur prénom et répondent.",`<select id="th">${["Tous",...new Set(Q.map(q=>q[0])),"Mon quiz"].map(x=>`<option>${x}</option>`).join("")}</select><select id="s">${[10,20,30,60].map(x=>`<option value="${x}" ${x==20?"selected":""}>${x} secondes</option>`).join("")}</select><textarea id="m" rows="3" placeholder="Mon quiz, une question par ligne : Question|bonne réponse|mauvaise|mauvaise">${esc(mine)}</textarea><button class="p" onclick="start()">▶ Lancer</button><div class="card">📲 Scannez pour jouer<div id="qr" style="background:#fff;padding:10px;width:180px;margin:10px auto"></div></div>`);try{new QRCode($("#qr"),{text:LINK,width:160,height:160})}catch(e){}};
+async function start(){mine=$("#m").value;save();const k=$("#th").value,s=+$("#s").value;deck=mix(k=="Mon quiz"?mine.split("\n").map(l=>["",...L(l)]).filter(q=>q.length>3):Q.filter(q=>k=="Tous"||q[0]==k)).slice(0,10);if(!deck.length)return;await dbP;R={};ans=[];host=s;if(db&&!live){live=1;db.collection("answers").onSnapshot(x=>{ans=x.docs.map(d=>d.data());const c=$("#c");if(c)c.textContent=ans.filter(a=>a.r==round).length+" réponse(s)"},()=>{})}question(0)}
+function question(i){const q=deck[i];if(!q){$("#z").innerHTML='<h2>Résultats 🏆</h2>'+Object.values(R).sort((a,b)=>b.s-a.s).map(p=>`<div class="row"><span class="nom">${esc(p.n)}</span><b>${p.s}</b></div>`).join("");return}const o=mix(q.slice(2)),end=Date.now()+host*1000,r=round=Date.now();const send=g=>db&&db.doc("live/state").set({r,q:q[1],o,end,good:g}).catch(()=>{const c=$("#c");if(c)c.textContent="Mode direct indisponible"});send("");$("#z").innerHTML=`<div class="card big">${esc(q[1])}</div>${CH}<div class="g">${o.map(x=>`<button>${esc(x)}</button>`).join("")}</div><p id="c"></p><button class="p" id="x">Révéler</button>`;let done;const reveal=()=>{if(done)return;done=1;clearInterval(T);send(q[2]);ans.filter(a=>a.r==r).forEach(a=>{const p=R[a.id]=R[a.id]||{n:a.n,s:0};if(a.c==q[2])p.s+=500+Math.round(500*Math.max(0,end-a.t)/(host*1000))});$("#z").innerHTML=`<div class="card big">✅ ${esc(q[2])}</div><button class="p" id="nx">Suivant</button>`;$("#nx").onclick=()=>question(i+1)};$("#x").onclick=reveal;chrono(host,reveal)}
+async function join(){page("📲 Rejoindre","Entre ton prénom puis réponds vite !",'<input class="w" id="n" placeholder="Ton prénom"><button class="p" id="j">Entrer</button>');$("#j").onclick=async()=>{const nom=$("#n").value.trim();if(!nom)return;if(!await dbP){$("#z").textContent="Direct indisponible.";return}const id="p"+Math.random().toString(36).slice(2,9);$("#z").innerHTML='<p class="card">En attente du maître du jeu…</p>';let seen;db.doc("live/state").onSnapshot(s=>{const z=$("#z");if(!s.exists||!z)return;const d=s.data();if(d.good){z.innerHTML=`<div class="card big">Réponse : ${esc(d.good)}</div>`;return}if(d.r==seen||d.end<Date.now())return;seen=d.r;z.innerHTML=`<div class="card big">${esc(d.q)}</div>${CH}<div class="g">${d.o.map(x=>`<button class="t">${esc(x)}</button>`).join("")}</div>`;z.querySelectorAll(".t").forEach((b,i)=>b.onclick=()=>db.doc("answers/"+id).set({id,n:nom,r:d.r,c:d.o[i],t:Date.now()}).then(()=>z.innerHTML='<p class="card big">Envoyé ✅</p>').catch(()=>z.textContent="Envoi refusé : vérifie les règles de la base."));chrono((d.end-Date.now())/1000)},()=>{})}}
+home();if(location.hash=="#join")join();
+</script></body></html>
